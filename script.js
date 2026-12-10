@@ -1,5 +1,28 @@
 (() => {
   'use strict';
+  const lang = document.documentElement.lang === 'es' ? 'es' : 'en';
+  const menuLabels = lang === 'es' ? ['Abrir menú', 'Cerrar menú'] : ['Open menu', 'Close menu'];
+  const storageKey = 'samdax-portfolio-language';
+  // English is the first-visit default; explicit choices are remembered locally.
+  try {
+    if (lang === 'en' && !new URLSearchParams(location.search).has('lang') && localStorage.getItem(storageKey) === 'es') {
+      location.replace('es.html' + location.search + location.hash);
+      return;
+    }
+  } catch (_) { /* Static language links still work when storage is disabled. */ }
+  document.querySelectorAll('.language-switch a').forEach(link => {
+    link.addEventListener('click', event => {
+      const target = link.dataset.lang;
+      try { localStorage.setItem(storageKey, target); } catch (_) {}
+      if (target === lang) { event.preventDefault(); return; }
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      event.preventDefault();
+      const sections = [...document.querySelectorAll('main section[id], .asset-chapter[id]')];
+      const current = sections.filter(section => section.getBoundingClientRect().top <= 130).pop();
+      const hash = current ? '#' + current.id : location.hash;
+      location.assign(link.getAttribute('href') + (target === 'en' ? '?lang=en' : '') + hash);
+    });
+  });
   const header = document.querySelector('#site-header');
   const nav = document.querySelector('#primary-nav');
   const menuToggle = document.querySelector('.menu-toggle');
@@ -10,16 +33,16 @@
   const closeMenu = () => {
     header.classList.remove('menu-open');
     menuToggle.setAttribute('aria-expanded', 'false');
-    menuToggle.setAttribute('aria-label', 'Abrir menú');
+    menuToggle.setAttribute('aria-label', menuLabels[0]);
   };
   menuToggle.addEventListener('click', () => {
     const open = header.classList.toggle('menu-open');
     menuToggle.setAttribute('aria-expanded', String(open));
-    menuToggle.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
+    menuToggle.setAttribute('aria-label', open ? menuLabels[1] : menuLabels[0]);
   });
   nav.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
   document.addEventListener('keydown', event => { if (event.key === 'Escape') closeMenu(); });
-  window.addEventListener('resize', () => {if (window.innerWidth > 820) closeMenu();});
+  window.addEventListener('resize', () => {if (window.innerWidth > 1000) closeMenu();});
 
   // Image zoom: click to open, touch and keyboard buttons to move between images.
   const lightbox = document.querySelector('#lightbox');
